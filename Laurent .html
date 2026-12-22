@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Cari Mario!</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:none}
+html,body{height:100%;background:#0b0d12;overflow:hidden;font-family:"Trebuchet MS",Arial,sans-serif;color:#fff}
+body{display:flex;align-items:center;justify-content:center}
+#wrap{position:relative;width:960px;height:540px;background:#000;overflow:hidden;font-size:16px}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.hide{display:none!important}
+.panel{background:rgba(35,37,39,.95);border:.14em solid #fff;border-radius:.7em;box-shadow:0 .3em 0 rgba(0,0,0,.55)}
+.btn{background:#00b06f;color:#fff;border:.14em solid #fff;border-radius:.5em;padding:.5em 1.3em;font:inherit;font-weight:bold;font-size:1.1em;cursor:pointer;box-shadow:0 .25em 0 #00724a;touch-action:manipulation}
+.btn:active{transform:translateY(.2em);box-shadow:none}
+.btn.pink{background:#e8467c;box-shadow:0 .25em 0 #a3224f}
+#hud{position:absolute;top:.6em;right:.8em;text-align:right;font-weight:bold;font-size:1.05em;line-height:1.5;text-shadow:0 .1em 0 #000,.1em 0 0 #000,-.1em 0 0 #000;pointer-events:none;z-index:4}
+#chat{position:absolute;left:.6em;top:.6em;width:26em;font-size:.82em;pointer-events:none;z-index:4}
+#chat div{background:rgba(0,0,0,.5);padding:.25em .6em;margin-bottom:.2em;border-radius:.3em;text-shadow:0 .08em 0 #000}
+#dialog{position:absolute;left:50%;bottom:1.2em;transform:translateX(-50%);width:40em;padding:1.6em 1.2em 1em;z-index:20}
+#dname{position:absolute;left:1em;top:-1.1em;padding:.25em 1em;border-radius:.5em;border:.12em solid #fff;font-weight:bold;background:#3b82f6}
+#dtext{font-size:1.1em;line-height:1.45;min-height:3em}
+#dnext{float:right;margin-top:.4em;font-size:.95em;padding:.3em 1em}
+#quiz{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:40em;padding:1.4em;z-index:6;text-align:center}
+#qh{color:#ffd23f;font-weight:bold;margin-bottom:.5em}
+#qt{font-size:1.25em;margin-bottom:.9em;line-height:1.4}
+#qo{display:grid;grid-template-columns:1fr 1fr;gap:.6em}
+#qo .btn{background:#3b3f45;box-shadow:0 .25em 0 #1d1f22;font-size:1em;padding:.7em .6em}
+#qo .btn.bad{background:#c62828;box-shadow:0 .25em 0 #7f1515}
+#qo .btn.good{background:#00b06f;box-shadow:0 .25em 0 #00724a}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translate(-50%,-50%) translateX(-.6em)}75%{transform:translate(-50%,-50%) translateX(.6em)}}
+#letter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:42em;padding:1.2em 1.6em;z-index:6;text-align:center;border-color:#ff7eb3}
+#letter h2{color:#ff9ac4;margin-bottom:.5em}
+#ltxt{white-space:pre-wrap;font-size:1.05em;line-height:1.5;text-align:left;min-height:8em;max-height:14em;overflow:auto;touch-action:pan-y}
+#lbtns{margin-top:.8em}
+#loading{position:absolute;left:0;top:0;right:0;bottom:0;background:#191a1d;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em}
+#bar{width:20em;height:.9em;border:.12em solid #fff;border-radius:1em;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#00b06f;animation:ld 2.2s linear forwards}
+@keyframes ld{to{width:100%}}
+#title{position:absolute;left:0;top:0;right:0;bottom:0;z-index:25;display:flex;flex-direction:column;align-items:center;padding-top:2.6em;text-align:center}
+#title h1{font-size:4.2em;letter-spacing:.05em;text-shadow:0 .08em 0 #e8467c,0 .16em 0 #a3224f,0 .3em .3em rgba(0,0,0,.5);line-height:1}
+#title p{margin:.8em 0 1.1em;font-size:1.3em;text-shadow:0 .1em 0 #000}
+#pad{position:absolute;left:0;top:0;right:0;bottom:0;z-index:10;pointer-events:none}
+.pb{position:absolute;width:7.8%;aspect-ratio:1/1;border-radius:.8em;background:rgba(255,255,255,.28);border:.12em solid rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;font-size:1.5em;pointer-events:auto;font-weight:bold;touch-action:none}
+.pb.on{background:rgba(255,255,255,.6)}
+#rotate{display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:#111;z-index:99;align-items:center;justify-content:center;text-align:center;font-size:20px;padding:24px;line-height:1.5}
+@media (orientation:portrait) and (max-width:900px){#rotate{display:flex}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" width="960" height="540"></canvas>
+  <div id="hud"></div>
+  <div id="chat"></div>
+  <div id="pad" class="hide">
+    <b class="pb" data-k="up" style="left:10.4%;bottom:33.3%">▲</b>
+    <b class="pb" data-k="left" style="left:2.1%;bottom:18.5%">◀</b>
+    <b class="pb" data-k="right" style="left:18.75%;bottom:18.5%">▶</b>
+    <b class="pb" data-k="down" style="left:10.4%;bottom:3.7%">▼</b>
+    <b class="pb" data-k="act" style="right:4%;bottom:12%;width:10.5%;border-radius:50%;background:rgba(232,70,124,.45)">A</b>
+  </div>
+  <div id="dialog" class="panel hide"><div id="dname"></div><div id="dtext"></div><button id="dnext" class="btn">Lanjut ▶</button></div>
+  <div id="quiz" class="panel hide"><div id="qh"></div><div id="qt"></div><div id="qo"></div></div>
+  <div id="letter" class="panel hide"><h2 id="lname"></h2><div id="ltxt"></div><div id="lbtns"><button id="lclose" class="btn pink">Tutup 💗</button> <button id="lagain" class="btn">Main lagi 🔁</button></div></div>
+  <div id="title"><h1 id="tt"></h1><p id="ts"></p><button id="play" class="btn">▶ MAIN</button></div>
+  <div id="loading"><div style="font-size:1.6em;font-weight:bold">Memuat dunia...</div><div id="bar"><i></i></div><div id="tip" style="opacity:.7"></div></div>
+</div>
+<div id="rotate">📱↻<br>Putar HP kamu ke posisi landscape (miring) ya,<br>biar gamenya pas di layar!</div>
+
+<script>
+"use strict";
+/* ==========================================================
+   ✏️ EDIT BAGIAN INI SESUKAMU (nama, kuis, dialog, surat)
+   ========================================================== */
+const NAMA_AKU = "Mario";
+const NAMA_DIA = "Laurent";
+
+// Kuis di Gerbang (boleh tambah/kurangi). "benar" = nomor jawaban benar, mulai dari 0.
+const KUIS = [
+  { q: "Siapa yang lagi kamu cari sekarang?", opsi: ["Noob random", NAMA_AKU, "Guest 666", "Admin server"], benar: 1 },
+  { q: "Kalau " + NAMA_AKU + " lagi ngambek, obat paling ampuh?", opsi: ["Dicuekin", "Dipeluk", "Diblokir", "Dikasih PR"], benar: 1 },
+  { q: "Siapa yang paling sayang sama " + NAMA_DIA + "?", opsi: [NAMA_AKU, NAMA_AKU + " juga", "Pasti " + NAMA_AKU, "Semua benar"], benar: 3 }
+];
+
+// Percakapan saat kamu ketemu (urutan: [siapa, kalimat])
+const DIALOG_AKHIR = [
+  [NAMA_AKU, "Akhirnya ketemu juga... kamu hebat banget udah lewatin semuanya 😳"],
+  [NAMA_DIA, "Hehe, ternyata ngumpet di tenda! Capek tau nyariinnya 😤"],
+  [NAMA_AKU, "Maaf ya... tapi aku punya sesuatu buat kamu."],
+  [NAMA_AKU, "Ini, buat kamu 💐"]
+];
+
+// Surat yang muncul di akhir
+const SURAT = `${NAMA_DIA} sayang 💗
+
+Makasih ya udah mau capek-capek lewatin semua tantangan ini cuma buat nyariin aku.
+
+Aku nggak jago bikin kata-kata manis, makanya aku bikin game ini. Semoga kamu suka bunganya (walau cuma pixel, yang asli nanti nyusul 😆).
+
+Aku sayang kamu, hari ini dan seterusnya.
+
+— ${NAMA_AKU}`;
+
+/* ==========================================================
+   ⚙️ MESIN GAME (tidak perlu diubah)
+   ========================================================== */
+const $ = id => document.getElementById(id);
+const cv = $("c"), ctx = cv.getContext("2d"), W = 960, H = 540;
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const S = { coins: 0, oofs: 0 };
+let T = 0, scene = null, last = 0, blocked = false;
+
+function fit() {
+  const w = Math.min(innerWidth, innerHeight * 16 / 9), wr = $("wrap");
+  wr.style.width = w + "px"; wr.style.height = (w * 9 / 16) + "px"; wr.style.fontSize = (w / 60) + "px";
+}
+addEventListener("resize", fit); fit();
+
+/* ---------- Input ---------- */
+const keys = {}, tap = {};
+const KM = { ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right",
+  ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down",
+  " ": "act", Enter: "act", e: "act", E: "act" };
+function dlgVisible() { return !$("dialog").classList.contains("hide"); }
+function press(k) {
+  if (!keys[k]) tap[k] = true;
+  keys[k] = true;
+  if (k === "act" && dlgVisible()) { tap.act = false; nextLine(); }
+}
+function release(k) { keys[k] = false; }
+addEventListener("keydown", e => { const k = KM[e.key]; if (!k) return; e.preventDefault(); if (!e.repeat) press(k); });
+addEventListener("keyup", e => { const k = KM[e.key]; if (k) release(k); });
+addEventListener("blur", () => { for (const k in keys) keys[k] = false; });
+document.querySelectorAll(".pb").forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener("pointerdown", e => { e.preventDefault(); press(k); b.classList.add("on"); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(ev => b.addEventListener(ev, () => { release(k); b.classList.remove("on"); }));
+});
+if (matchMedia("(pointer:coarse)").matches || "ontouchstart" in window) $("pad").classList.remove("hide");
+
+/* ---------- Suara (beep sederhana) ---------- */
+let AC = null;
+function sfx(t) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const seq = ({
+      jump: [[420, .08, "square"], [620, .08, "square"]],
+      coin: [[880, .07, "triangle"], [1320, .12, "triangle"]],
+      oof: [[300, .12, "sawtooth"], [200, .12, "sawtooth"], [110, .25, "sawtooth"]],
+      pop: [[600, .05, "sine"]],
+      check: [[660, .08, "triangle"], [990, .15, "triangle"]],
+      win: [[523, .12, "triangle"], [659, .12, "triangle"], [784, .12, "triangle"], [1046, .3, "triangle"]]
+    })[t] || [];
+    let at = AC.currentTime;
+    seq.forEach(([f, d, w]) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = w; o.frequency.value = f;
+      g.gain.setValueAtTime(.07, at); g.gain.exponentialRampToValueAtTime(.001, at + d);
+      o.connect(g); g.connect(AC.destination); o.start(at); o.stop(at + d); at += d * .9;
+    });
+  } catch (e) {}
+}
+
+/* ---------- UI: HUD, chat, dialog ---------- */
+function setHud(t) { if (setHud.s !== t) { setHud.s = t; $("hud").innerHTML = t; } }
+function chat(name, text, col) {
+  const d = document.createElement("div"), b = document.createElement("b");
+  b.style.color = col || (name === NAMA_AKU ? "#ff7eb3" : name === NAMA_DIA ? "#6db3ff" : "#ffd23f");
+  b.textContent = "[" + name + "]: ";
+  d.appendChild(b); d.appendChild(document.createTextNode(text));
+  const box = $("chat"); box.appendChild(d);
+  while (box.children.length > 5) box.removeChild(box.firstChild);
+  setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 9000);
+}
+let dlgQ = [], dlgCb = null;
+function say(lines, cb) {
+  dlgQ = lines.slice(); dlgCb = cb || null; blocked = true;
+  $("dialog").classList.remove("hide"); nextLine();
+}
+function nextLine() {
+  if (!dlgQ.length) {
+    $("dialog").classList.add("hide"); blocked = false;
+    const f = dlgCb; dlgCb = null; if (f) f(); return;
+  }
+  const l = dlgQ.shift();
+  $("dname").textContent = l[0];
+  $("dname").style.background = l[0] === NAMA_AKU ? "#e8467c" : l[0] === NAMA_DIA ? "#3b82f6" : "#6b7280";
+  $("dtext").textContent = l[1]; sfx("pop");
+}
+$("dnext").onclick = nextLine;
+
+/* ---------- Transisi & scene ---------- */
+const fade = { a: 0, dir: 0, cb: null };
+function transition(cb) { fade.dir = 1; fade.cb = cb || null; }
+function fadeStep(dt) {
+  if (fade.dir > 0) {
+    fade.a += .05 * dt;
+    if (fade.a >= 1) { fade.a = 1; fade.dir = -1; const f = fade.cb; fade.cb = null; if (f) f(); }
+  } else if (fade.dir < 0) {
+    fade.a -= .05 * dt;
+    if (fade.a <= 0) { fade.a = 0; fade.dir = 0; }
+  }
+}
+function canMove() { return !blocked && fade.dir === 0; }
+function go(s) { for (const k in tap) tap[k] = false; scene = s; if (s.enter) s.enter(); }
+
+/* ---------- Gambar karakter ala Roblox ---------- */
+function blk(c, x, y, w, h, col) {
+  c.fillStyle = col; c.fillRect(x, y, w, h);
+  c.fillStyle = "rgba(255,255,255,.22)"; c.fillRect(x, y, w, Math.max(2, h * .18));
+  c.strokeStyle = "rgba(0,0,0,.6)"; c.lineWidth = 1.5; c.strokeRect(x + .75, y + .75, w - 1.5, h - 1.5);
+}
+function bouquet(c, x, y, sc) {
+  c.save(); c.translate(x, y); c.scale(sc, sc);
+  c.fillStyle = "#fff1c9"; c.strokeStyle = "#c9a45a"; c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(-10, -20); c.lineTo(10, -20); c.lineTo(2, 0); c.lineTo(-2, 0); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = "#ff7eb3"; c.fillRect(-10, -20, 20, 4);
+  c.strokeStyle = "#2e9e4f"; c.lineWidth = 2;
+  [[-8, -30], [0, -35], [8, -30]].forEach(p => { c.beginPath(); c.moveTo(0, -20); c.lineTo(p[0], p[1]); c.stroke(); });
+  [["#ff4f7b", -8, -30], ["#ffd23f", 0, -36], ["#ff9ad5", 8, -30], ["#ff4f7b", -1, -27]].forEach(f => {
+    blk(c, f[1] - 5, f[2] - 5, 10, 10, f[0]); c.fillStyle = "#fff7b0"; c.fillRect(f[1] - 1.5, f[2] - 1.5, 3, 3);
+  });
+  c.restore();
+}
+// x = tengah badan, y = telapak kaki
+function avatar(c, x, y, o) {
+  const s = o.s || 1, f = o.f || 1, sw = o.moving ? Math.sin(o.t || 0) : 0, air = !!o.air;
+  c.save(); c.translate(x, y); c.scale(s, s);
+  c.save(); c.scale(f, 1);
+  if (o.long) blk(c, -10, -49, 20, 28, o.hair);
+  const ls = air ? 4 : sw * 5;
+  blk(c, -10 + ls, -14, 10, 14, o.pants);
+  blk(c, -ls, -14, 10, 14, o.pants);
+  blk(c, -11, -32, 22, 18, o.shirt);
+  for (const sd of [-1, 1]) {
+    c.save(); c.translate(14 * sd, -31); c.rotate(sw * .7 * sd - (air ? sd * 2.6 : 0));
+    blk(c, -3, 0, 6, 16, o.skin); c.restore();
+  }
+  blk(c, -7, -46, 14, 14, o.skin);
+  c.fillStyle = o.evil ? "#ff2a2a" : "#222";
+  c.fillRect(-4, -41, 2.5, 3.5); c.fillRect(1.5, -41, 2.5, 3.5);
+  c.strokeStyle = "#222"; c.lineWidth = 1.3; c.beginPath();
+  if (o.evil) c.arc(0, -34, 3, Math.PI + .3, 2 * Math.PI - .3); else c.arc(0, -38, 3.2, .25, Math.PI - .25);
+  c.stroke();
+  if (o.hair) blk(c, -8, -50, 16, 6, o.hair);
+  if (o.bow) { c.fillStyle = "#ff4f9a"; c.fillRect(2, -55, 8, 6); c.fillStyle = "#fff"; c.fillRect(5, -53, 2, 2); }
+  if (o.bouq) bouquet(c, 0, -10, .62);
+  c.restore();
+  if (o.name) {
+    c.font = "bold 13px 'Trebuchet MS',Arial"; c.textAlign = "center"; c.lineWidth = 3; c.strokeStyle = "#000";
+    c.strokeText(o.name, 0, -60); c.fillStyle = o.ncol || "#fff"; c.fillText(o.name, 0, -60);
+  }
+  c.restore();
+}
+const LOOK_DIA = { shirt: "#ff6fb1", pants: "#6a4bd1", hair: "#5a3418", skin: "#f5cd30", long: true, bow: true };
+const LOOK_AKU = { shirt: "#2b2b2f", pants: "#2d4a8a", hair: "#2a1a0c", skin: "#f5cd30" };
+const LOOK_EVIL = { shirt: "#4a4a55", pants: "#22222a", hair: "#111", skin: "#9aa3ad", evil: true };
+
+/* ===== AKHIR BAGIAN 1 — lanjut tempel Bagian 2 tepat di bawah ini ===== */
+/* ==========================================================
+   BAGIAN 2 — Latar & Tantangan 1 (Gerbang Kuis)
+   ========================================================== */
+function drawSky(c, cam, top, bot) {
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, top || "#4fb3ff"); g.addColorStop(1, bot || "#d8f1ff");
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.fillStyle = "#fff3a8"; c.fillRect(790, 46, 60, 60);
+  c.fillStyle = "#ffe14d"; c.fillRect(798, 54, 44, 44);
+  const layers = [[.15, "#a6dcb9", 150, 40, 130], [.3, "#7fc79a", 110, 30, 100]];
+  for (const L of layers) {
+    const k = Math.floor(cam * L[0] / L[4]);
+    for (let i = 0; i < 9; i++) {
+      const idx = k + i, bx = idx * L[4] - cam * L[0], h = L[3] + (idx * 7 % 5) * 14;
+      c.fillStyle = L[1]; c.fillRect(bx, H - L[2] - h, L[4] - 8, h + L[2]);
+    }
+  }
+  c.fillStyle = "rgba(255,255,255,.92)";
+  for (let i = 0; i < 6; i++) {
+    const x = (((i * 230 - cam * .1 - T * .25) % 1380) + 1380) % 1380 - 200, y = 50 + (i * 53 % 110);
+    c.fillRect(x, y, 96, 22); c.fillRect(x + 16, y - 14, 52, 18); c.fillRect(x + 60, y - 8, 44, 14);
+  }
+}
+function baseplate(c, y, off) {
+  c.fillStyle = "#58b868"; c.fillRect(0, y, W, H - y);
+  c.fillStyle = "#79d089"; c.fillRect(0, y, W, 8);
+  c.strokeStyle = "rgba(0,0,0,.18)"; c.lineWidth = 2;
+  const o = -((off % 48) + 48) % 48;
+  for (let x = o; x < W; x += 48) { c.beginPath(); c.moveTo(x, y + 8); c.lineTo(x - 30, H); c.stroke(); }
+  for (let yy = y + 36; yy < H; yy += 36) { c.beginPath(); c.moveTo(0, yy); c.lineTo(W, yy); c.stroke(); }
+  c.fillStyle = "rgba(255,255,255,.35)";
+  for (let x = o + 20; x < W; x += 48) c.fillRect(x, y - 3, 12, 3);
+  c.strokeStyle = "#000"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+}
+
+/* ---------------- TANTANGAN 1: GERBANG KUIS ---------------- */
+const Quiz = (() => {
+  let qi, open, state, sx, wt, locked;
+  function bricks(c, x, y, w, h) {
+    c.fillStyle = "#7d828b"; c.fillRect(x, y, w, h);
+    c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = 1.5;
+    for (let r = 0; r * 20 < h; r++) {
+      const yy = y + r * 20;
+      c.beginPath(); c.moveTo(x, yy); c.lineTo(x + w, yy); c.stroke();
+      for (let bx = x + (r % 2 ? 20 : 0); bx < x + w; bx += 40) { c.beginPath(); c.moveTo(bx, yy); c.lineTo(bx, Math.min(yy + 20, y + h)); c.stroke(); }
+    }
+    c.fillStyle = "rgba(255,255,255,.12)"; c.fillRect(x, y, w, 5);
+    c.strokeStyle = "#000"; c.lineWidth = 2; c.strokeRect(x, y, w, h);
+  }
+  function door(c, x, w) {
+    if (w < 2) return;
+    c.fillStyle = "#8b5a2b"; c.fillRect(x, 190, w, 210);
+    c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = 2;
+    for (let px = x + 20; px < x + w - 2; px += 20) { c.beginPath(); c.moveTo(px, 190); c.lineTo(px, 400); c.stroke(); }
+    c.fillStyle = "#3a3a42"; c.fillRect(x, 240, w, 10); c.fillRect(x, 340, w, 10);
+    c.strokeStyle = "#000"; c.lineWidth = 2.5; c.strokeRect(x, 190, w, 210);
+  }
+  function show() {
+    const q = KUIS[qi];
+    $("qh").textContent = "🔒 Gerbang Terkunci — Pertanyaan " + (qi + 1) + "/" + KUIS.length;
+    $("qt").textContent = q.q;
+    const box = $("qo"); box.innerHTML = "";
+    q.opsi.forEach((o, i) => {
+      const b = document.createElement("button"); b.className = "btn"; b.textContent = o;
+      b.onclick = () => pick(i, b); box.appendChild(b);
+    });
+    $("quiz").classList.remove("hide");
+  }
+  function pick(i, b) {
+    if (locked) return;
+    if (i === KUIS[qi].benar) {
+      locked = true; sfx("coin"); b.classList.add("good"); qi++;
+      setTimeout(() => {
+        locked = false;
+        if (qi >= KUIS.length) { $("quiz").classList.add("hide"); state = 1; sfx("win"); chat(NAMA_AKU, "Gerbangnya kebuka! 🔓"); }
+        else show();
+      }, 450);
+    } else {
+      sfx("oof"); b.classList.add("bad");
+      const q = $("quiz"); q.classList.remove("shake"); void q.offsetWidth; q.classList.add("shake");
+      chat("Sistem", "Oof! Jawaban salah, coba lagi 😤", "#ffd23f");
+    }
+  }
+  return {
+    enter() {
+      qi = 0; open = 0; state = 0; sx = 200; wt = 0; locked = false;
+      setHud("🏁 Tantangan 1/2 — Gerbang Kuis");
+      say([[NAMA_AKU, "Gerbang ini dikunci. Jawab pertanyaanku buat bukanya ya 🔑"]], show);
+    },
+    update(dt) {
+      if (state === 1) { open = Math.min(1, open + .012 * dt); if (open >= 1) state = 2; }
+      else if (state === 2) {
+        sx += 2 * dt; wt += .28 * dt;
+        if (sx >= 470) {
+          state = 3;
+          say([[NAMA_AKU, "Hebat! Sekarang aku ngumpet di Taman Malam."],
+               [NAMA_AKU, "Gelap banget di sana, jadi pakai senter ya. Awas Guest 666 berkeliaran 👻"]],
+              () => transition(() => go(Forest)));
+        }
+      }
+    },
+    draw(c) {
+      drawSky(c, 0, "#2b2a6b", "#ff9ec7");
+      bricks(c, 200, 130, 560, 270);
+      bricks(c, 160, 70, 90, 330);
+      bricks(c, 710, 70, 90, 330);
+      c.fillStyle = "#555a63";
+      for (let i = 0; i < 4; i++) { c.fillRect(160 + i * 24, 56, 16, 14); c.fillRect(710 + i * 24, 56, 16, 14); }
+      c.fillStyle = "#201533"; c.fillRect(380, 190, 200, 210);
+      if (open > 0) {
+        const g = c.createLinearGradient(0, 190, 0, 400);
+        g.addColorStop(0, "#fff7b0"); g.addColorStop(1, "#ffb74d");
+        c.globalAlpha = open; c.fillStyle = g; c.fillRect(380, 190, 200, 210); c.globalAlpha = 1;
+      }
+      const dw = 100 * (1 - open);
+      door(c, 380, dw); door(c, 580 - dw, dw);
+      if (open < .3) {
+        c.fillStyle = "#ffd23f"; c.fillRect(468, 290, 24, 20); c.strokeStyle = "#000"; c.lineWidth = 2; c.strokeRect(468, 290, 24, 20);
+        c.strokeStyle = "#ffd23f"; c.lineWidth = 4; c.beginPath(); c.arc(480, 290, 9, Math.PI, 0); c.stroke();
+        c.fillStyle = "#e8467c"; c.fillRect(477, 297, 6, 6);
+      }
+      c.font = "bold 18px 'Trebuchet MS',Arial"; c.textAlign = "center"; c.lineWidth = 4; c.strokeStyle = "#000";
+      c.strokeText("GERBANG KENANGAN", 480, 168); c.fillStyle = "#fff"; c.fillText("GERBANG KENANGAN", 480, 168);
+      baseplate(c, 400, 0);
+      avatar(c, sx, 450, Object.assign({ s: 1.6, f: 1, t: wt, moving: state === 2, name: NAMA_DIA }, LOOK_DIA));
+    }
+  };
+})();
+
+/* ===== AKHIR BAGIAN 2 — lanjut tempel Bagian 3 tepat di bawah ini ===== */
+/* ==========================================================
+   BAGIAN 3 — Tantangan 2 (Taman Malam), Finale, Judul, Loop
+   ========================================================== */
+const Forest = (() => {
+  const WW = 1600, WH = 1000, R = 150, START = { x: 150, y: 880 };
+  const dk = document.createElement("canvas"); dk.width = W; dk.height = H;
+  const dc = dk.getContext("2d");
+  let pl, cam, notes, enemies, spots, solids, deco, found, wrong, flash, time, near;
+
+  function cube(c, x, y, w, d, z, top, front) {
+    c.fillStyle = front; c.fillRect(x, y - z + d, w, z);
+    c.fillStyle = top; c.fillRect(x, y - z, w, d);
+    c.strokeStyle = "rgba(0,0,0,.6)"; c.lineWidth = 1.5;
+    c.strokeRect(x + .5, y - z + .5, w - 1, d - 1); c.strokeRect(x + .5, y - z + d + .5, w - 1, z - 1);
+  }
+  const DRAW = {
+    tree(c) { cube(c, -7, -14, 14, 14, 30, "#9a6a35", "#6d4420"); cube(c, -24, -56, 48, 26, 34, "#4fc56a", "#2f8f47"); },
+    bigtree(c) { c.save(); c.scale(1.35, 1.35); DRAW.tree(c); c.restore(); },
+    bush(c) { cube(c, -4, -18, 26, 18, 22, "#52c26a", "#2f8f47"); cube(c, -24, -16, 26, 16, 16, "#5fd078", "#379a4c"); cube(c, -14, -8, 24, 8, 12, "#6ee088", "#3fa557"); },
+    box(c) { cube(c, -18, -26, 36, 26, 28, "#dba667", "#b9854a"); c.fillStyle = "#f3e6c4"; c.fillRect(-4, -54, 8, 26); c.fillRect(-4, -28, 8, 28); },
+    rock(c) { cube(c, -23, -24, 46, 24, 18, "#b8bdc7", "#868b95"); cube(c, -10, -36, 26, 16, 14, "#ccd1da", "#9aa0aa"); },
+    tent(c) {
+      c.lineWidth = 2; c.strokeStyle = "#000";
+      c.fillStyle = "#e8467c"; c.beginPath(); c.moveTo(-34, 0); c.lineTo(34, 0); c.lineTo(0, -60); c.closePath(); c.fill();
+      c.fillStyle = "#f27aa5"; c.beginPath(); c.moveTo(-34, 0); c.lineTo(0, 0); c.lineTo(0, -60); c.closePath(); c.fill();
+      c.fillStyle = "#2a1230"; c.beginPath(); c.moveTo(-10, 0); c.lineTo(10, 0); c.lineTo(0, -32); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(-34, 0); c.lineTo(34, 0); c.lineTo(0, -60); c.closePath(); c.stroke();
+      c.fillStyle = "#ffd23f"; c.fillRect(-1, -70, 2, 10); c.fillRect(1, -70, 10, 6);
+    },
+    barrel(c) {
+      c.fillStyle = "#8b5a2b"; c.fillRect(-13, -34, 26, 34); c.fillStyle = "#a97a45"; c.fillRect(-13, -40, 26, 8);
+      c.fillStyle = "#3a2a16"; c.fillRect(-13, -24, 26, 3); c.fillRect(-13, -10, 26, 3);
+      c.strokeStyle = "rgba(0,0,0,.65)"; c.lineWidth = 1.5; c.strokeRect(-12.5, -39.5, 25, 39);
+    }
+  };
+
+  function build() {
+    found = 0; wrong = 0; flash = 0; time = 0; near = null;
+    pl = { x: START.x, y: START.y, f: 1, t: 0, moving: false };
+    notes = [
+      { x: 520, y: 650, got: false, t: "Aku nggak ngumpet di antara tanaman 🌿" },
+      { x: 880, y: 230, got: false, t: "Aku juga bukan di batu ataupun di tong 🪨" },
+      { x: 1330, y: 740, got: false, t: "Tempat ngumpetku ada atapnya, hangat, dan romantis 🏕️" }
+    ];
+    enemies = [
+      [[1150, 700], [1500, 700], [1500, 900], [1150, 900]],
+      [[500, 500], [900, 500], [900, 330], [500, 330]],
+      [[700, 950], [1100, 950], [1100, 800], [700, 800]]
+    ].map(wp => ({ x: wp[0][0], y: wp[0][1], wp, i: 1, f: 1, t: 0 }));
+    spots = [
+      { k: "bush", x: 430, y: 300, w: 44, d: 16, ln: "Semak-semak bergoyang... ternyata ada ayam! 🐔 \"Bwok!\" — Bukan " + NAMA_AKU + "!" },
+      { k: "box", x: 700, y: 520, w: 36, d: 26, ln: "Cuma kardus kosong + catatan: 'Dikit lagi, semangat!' 📦" },
+      { k: "tent", x: 1000, y: 640, w: 64, d: 22, real: true },
+      { k: "rock", x: 1210, y: 360, w: 46, d: 24, ln: "Itu batu. Cuma batu. " + NAMA_AKU + " nggak sekeras itu kok 😆" },
+      { k: "bigtree", x: 1400, y: 170, w: 24, d: 14, ln: "Ada noob di balik pohon: \"Oof... aku bukan " + NAMA_AKU + ".\" 😅" },
+      { k: "barrel", x: 300, y: 790, w: 28, d: 20, ln: "Tong kosong... nyaring kayak perut " + NAMA_AKU + " kalau lapar 😂" }
+    ];
+    deco = [
+      { k: "tree", x: 260, y: 560 }, { k: "tree", x: 640, y: 820 }, { k: "tree", x: 900, y: 880 }, { k: "tree", x: 1180, y: 560 },
+      { k: "tree", x: 560, y: 240 }, { k: "tree", x: 1480, y: 520 }, { k: "tree", x: 820, y: 420 }, { k: "tree", x: 140, y: 300 },
+      { k: "tree", x: 1500, y: 330 }, { k: "tree", x: 1300, y: 940 }, { k: "tree", x: 90, y: 760 },
+      { k: "fence", x: 350, y: 430, w: 200, d: 12 }, { k: "fence", x: 760, y: 640, w: 12, d: 150 },
+      { k: "fence", x: 1050, y: 450, w: 180, d: 12 }, { k: "fence", x: 1250, y: 880, w: 12, d: 100 },
+      { k: "fence", x: 80, y: 620, w: 160, d: 12 }
+    ];
+    solids = [];
+    deco.forEach(o => solids.push(o.k === "tree" ? { x: o.x - 8, y: o.y - 12, w: 16, d: 12 } : { x: o.x, y: o.y, w: o.w, d: o.d }));
+    spots.forEach(s => solids.push({ x: s.x - s.w / 2, y: s.y - s.d, w: s.w, d: s.d }));
+  }
+  function tryMove(dx, dy) {
+    const nx = pl.x + dx, ny = pl.y + dy;
+    if (nx < 20 || nx > WW - 20 || ny < 50 || ny > WH - 10) return;
+    const fx = nx - 7, fy = ny - 6;
+    for (const s of solids) if (fx < s.x + s.w && fx + 14 > s.x && fy < s.y + s.d && fy + 6 > s.y) return;
+    pl.x = nx; pl.y = ny;
+  }
+  function caught() {
+    sfx("oof"); S.oofs++; flash = 30; pl.x = START.x; pl.y = START.y;
+    chat("Sistem", "Kamu ketangkep Guest 666! Oof 💥", "#ffd23f");
+  }
+  function collect(n) {
+    n.got = true; found++; sfx("coin");
+    const lines = [["Petunjuk " + found + "/3", n.t]];
+    if (found === 3) lines.push([NAMA_AKU, "Sekarang cari tempat ngumpetku ya! Dekati lalu tekan E / tombol A 💗"]);
+    say(lines);
+  }
+  function interact(s) {
+    if (found < 3) { say([["Sistem", "Gelap banget... cari 3 petunjuk dulu pakai senter 🔦"]]); return; }
+    if (!s.real) { wrong++; sfx("oof"); say([["Hasil periksa", s.ln]]); return; }
+    sfx("win");
+    say([["Hasil periksa", "Ada yang ngumpet di dalam tenda... 👀"], [NAMA_AKU, "Eh... ketahuan deh 😳"]],
+        () => transition(() => go(Finale)));
+  }
+  function drawItem(c, o) {
+    if (o.k === "fence") cube(c, o.x, o.y, o.w, o.d, 24, "#d29a5c", "#9a6a38");
+    else { c.save(); c.translate(o.x, o.y); DRAW[o.k](c); c.restore(); }
+  }
+
+  return {
+    enter() {
+      build();
+      cam = { x: clamp(pl.x - W / 2, 0, WW - W), y: clamp(pl.y - H / 2, 0, WH - H) };
+      setHud("🏁 Tantangan 2/2 — Taman Malam");
+      say([[NAMA_AKU, "Ini Taman Malam. Gelap banget, jadi bawa senter ya 🔦"],
+           [NAMA_AKU, "Hati-hati sama Guest 666. Jangan sampai ketangkep!"],
+           ["Sistem", "Cari 3 petunjuk ✉ (ikuti panah emas), lalu periksa tempat ngumpet yang paling masuk akal."]]);
+    },
+    update(dt) {
+      time += dt; if (flash > 0) flash -= dt;
+      const can = canMove();
+      let mx = can ? (keys.right ? 1 : 0) - (keys.left ? 1 : 0) : 0;
+      let my = can ? (keys.down ? 1 : 0) - (keys.up ? 1 : 0) : 0;
+      if (mx && my) { mx *= .7071; my *= .7071; }
+      const sp = 2.7 * dt;
+      tryMove(mx * sp, 0); tryMove(0, my * sp);
+      pl.moving = mx !== 0 || my !== 0; if (pl.moving) pl.t += .25 * dt; if (mx) pl.f = mx > 0 ? 1 : -1;
+
+      near = null; let best = 56;
+      for (const s of spots) { const d = Math.hypot(pl.x - s.x, pl.y - (s.y - s.d / 2)); if (d < best) { best = d; near = s; } }
+      const jp = tap.act; tap.act = false;
+      if (can && jp && near) interact(near);
+
+      if (can) {
+        for (const n of notes) if (!n.got && Math.hypot(n.x - pl.x, n.y - pl.y) < 34) { collect(n); break; }
+        const safe = Math.hypot(pl.x - START.x, pl.y - START.y) < 200;
+        for (const e of enemies) {
+          const dp = Math.hypot(pl.x - e.x, pl.y - e.y), chase = dp < R + 20 && !safe;
+          const tx = chase ? pl.x : e.wp[e.i][0], ty = chase ? pl.y : e.wp[e.i][1], spd = chase ? 1.75 : 1.15;
+          const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
+          if (d < 5) { if (!chase) e.i = (e.i + 1) % e.wp.length; }
+          else { e.x += dx / d * spd * dt; e.y += dy / d * spd * dt; e.f = dx >= 0 ? 1 : -1; e.t += .2 * dt; }
+          if (dp < 22) { caught(); break; }
+        }
+      }
+      const tx = clamp(pl.x - W / 2, 0, WW - W), ty = clamp(pl.y - H / 2 - 10, 0, WH - H);
+      cam.x += (tx - cam.x) * Math.min(1, .15 * dt); cam.y += (ty - cam.y) * Math.min(1, .15 * dt);
+      setHud("🏁 Tantangan 2/2 — Taman Malam<br>✉ Petunjuk " + found + "/3 &nbsp; 💥 Oof " + S.oofs);
+    },
+    draw(c) {
+      const cx = Math.round(cam.x), cy = Math.round(cam.y);
+      // tanah
+      c.fillStyle = "#2f7d3b"; c.fillRect(0, 0, W, H);
+      const TS = 40, ox = -(cx % TS), oy = -(cy % TS), i0 = Math.floor(cx / TS), j0 = Math.floor(cy / TS);
+      for (let j = 0; j <= 14; j++) for (let i = 0; i <= 25; i++) {
+        const gx = ox + i * TS, gy = oy + j * TS;
+        if ((i0 + i + j0 + j) % 2 === 0) { c.fillStyle = "#2b7336"; c.fillRect(gx, gy, TS, TS); }
+        c.fillStyle = "rgba(255,255,255,.07)"; c.fillRect(gx + TS / 2 - 3, gy + TS / 2 - 3, 6, 6);
+      }
+      c.save(); c.translate(-cx, -cy);
+      for (const n of notes) {
+        if (n.got) continue;
+        const by = n.y - 3 + Math.sin(time * .1 + n.x) * 3;
+        c.fillStyle = "#fff7d6"; c.fillRect(n.x - 9, by - 6, 18, 12);
+        c.strokeStyle = "#000"; c.lineWidth = 1.5; c.strokeRect(n.x - 9, by - 6, 18, 12);
+        c.fillStyle = "#e8467c"; c.fillRect(n.x - 3, by - 3, 6, 6);
+      }
+      const L = [];
+      deco.forEach(o => L.push({ y: o.k === "fence" ? o.y + o.d : o.y, f: () => drawItem(c, o) }));
+      spots.forEach(s => L.push({ y: s.y, f: () => drawItem(c, s) }));
+      enemies.forEach(e => L.push({ y: e.y, f: () => { c.globalAlpha = .88; avatar(c, e.x, e.y, Object.assign({ f: e.f, t: e.t, moving: true, name: "Guest 666", ncol: "#ff6b6b" }, LOOK_EVIL)); c.globalAlpha = 1; } }));
+      L.push({ y: pl.y, f: () => avatar(c, pl.x, pl.y, Object.assign({ f: pl.f, t: pl.t, moving: pl.moving, name: NAMA_DIA }, LOOK_DIA)) });
+      L.sort((a, b) => a.y - b.y).forEach(o => o.f());
+      c.restore();
+
+      // gelap + senter
+      const sx = pl.x - cx, sy = pl.y - cy - 24, rr = R + Math.sin(time * .1) * 3;
+      dc.globalCompositeOperation = "source-over"; dc.clearRect(0, 0, W, H);
+      dc.fillStyle = "rgba(5,8,28,.94)"; dc.fillRect(0, 0, W, H);
+      dc.globalCompositeOperation = "destination-out";
+      const g = dc.createRadialGradient(sx, sy, rr * .35, sx, sy, rr);
+      g.addColorStop(0, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      dc.fillStyle = g; dc.beginPath(); dc.arc(sx, sy, rr, 0, Math.PI * 2); dc.fill();
+      dc.globalCompositeOperation = "source-over";
+      c.drawImage(dk, 0, 0);
+
+      // mata hantu & kilau petunjuk (kelihatan dari jauh)
+      for (const e of enemies) {
+        const ex = e.x - cx, ey = e.y - cy - 38;
+        if (ex > -20 && ex < W + 20 && ey > -20 && ey < H + 20) { c.fillStyle = "rgba(255,50,50,.9)"; c.fillRect(ex - 6, ey, 4, 4); c.fillRect(ex + 3, ey, 4, 4); }
+      }
+      let nn = null, nd = 1e9;
+      for (const n of notes) {
+        if (n.got) continue;
+        const d = Math.hypot(n.x - pl.x, n.y - pl.y);
+        if (d < nd) { nd = d; nn = n; }
+        if (d < 460) {
+          const nx = n.x - cx, ny = n.y - cy - 6, a = .5 + .5 * Math.sin(time * .15);
+          c.fillStyle = "rgba(255,235,120," + a + ")"; c.fillRect(nx - 2, ny - 11, 4, 22); c.fillRect(nx - 11, ny - 2, 22, 4);
+        }
+      }
+      if (nn && nd > 120) {
+        const ang = Math.atan2(nn.y - pl.y, nn.x - pl.x), ax = sx + Math.cos(ang) * (R + 40), ay = sy + Math.sin(ang) * (R + 40);
+        c.save(); c.translate(ax, ay); c.rotate(ang); c.fillStyle = "#ffd23f"; c.strokeStyle = "#000"; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(14, 0); c.lineTo(-8, -9); c.lineTo(-8, 9); c.closePath(); c.fill(); c.stroke(); c.restore();
+      }
+      if (near && canMove()) {
+        c.font = "bold 14px 'Trebuchet MS',Arial"; c.textAlign = "center"; c.lineWidth = 4; c.strokeStyle = "#000";
+        const tx = near.x - cx, ty = near.y - cy - 80;
+        c.strokeText("Tekan E / tombol A: periksa", tx, ty); c.fillStyle = "#fff"; c.fillText("Tekan E / tombol A: periksa", tx, ty);
+      }
+      if (flash > 0) { c.fillStyle = "rgba(255,0,0," + (flash / 60) + ")"; c.fillRect(0, 0, W, H); }
+    }
+  };
+})();
+
+/* ---------------- FINALE ---------------- */
+const Finale = (() => {
+  const GY = 350, FY = 376, MX = 700;
+  let st, t, sx, parts, stars, gave, wt;
+  function burst() {
+    const cols = ["#ff4f7b", "#ffd23f", "#6db3ff", "#7cf0a8", "#ff9ad5", "#b388ff"];
+    for (let i = 0; i < 140; i++) parts.push({ k: "c", x: rand(200, 760), y: rand(-60, 60), vx: rand(-1.5, 1.5), vy: rand(1, 4), s: rand(6, 12), col: cols[i % cols.length], r: rand(0, 6), l: 400 });
+  }
+  function showLetter() {
+    $("lname").textContent = "💌 Untuk " + NAMA_DIA;
+    const el = $("ltxt"); el.textContent = ""; $("lbtns").classList.add("hide"); $("letter").classList.remove("hide");
+    const ch = Array.from(SURAT); let i = 0;
+    const iv = setInterval(() => {
+      i += 2; el.textContent = ch.slice(0, i).join("");
+      if (i >= ch.length) { clearInterval(iv); $("lbtns").classList.remove("hide"); }
+    }, 40);
+  }
+  $("lclose").onclick = () => { $("letter").classList.add("hide"); };
+  $("lagain").onclick = () => { location.reload(); };
+  return {
+    enter() {
+      st = 0; t = 0; sx = -60; parts = []; gave = false; wt = 0; stars = [];
+      for (let i = 0; i < 70; i++) stars.push({ x: rand(0, W), y: rand(0, 300), s: rand(1, 3), p: rand(0, 6) });
+      setHud("💗 Ketemu!");
+      chat(NAMA_AKU, "Kamu nemuin aku... 🥹");
+    },
+    update(dt) {
+      t += dt;
+      if (st === 0) {
+        sx += 2.2 * dt; wt += .28 * dt;
+        if (sx >= 520) { sx = 520; st = 1; say(DIALOG_AKHIR, () => { st = 2; t = 0; }); }
+      } else if (st === 2) {
+        if (t > 100 && !gave) { gave = true; burst(); sfx("win"); }
+        if (t > 190) { st = 3; showLetter(); }
+      } else if (st === 3 && Math.random() < .08 * dt) {
+        parts.push({ k: "c", x: rand(0, W), y: -10, vx: rand(-1, 1), vy: rand(1, 3), s: rand(6, 10), col: ["#ff4f7b", "#ffd23f", "#6db3ff", "#ff9ad5"][Math.floor(rand(0, 4))], r: rand(0, 6), l: 400 });
+      }
+      if (Math.random() < .06 * dt) parts.push({ k: "h", x: rand(60, 900), y: H + 10, vy: -rand(.6, 1.4), s: rand(14, 26), l: 700 });
+      for (const p of parts) {
+        p.l -= dt;
+        if (p.k === "h") p.y += p.vy * dt;
+        else { p.x += p.vx * dt; p.y += p.vy * dt; p.r += .1 * dt; }
+      }
+      parts = parts.filter(p => p.l > 0 && p.y > -80 && p.y < H + 40);
+    },
+    draw(c) {
+      const g = c.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, "#0a0e2e"); g.addColorStop(1, "#4a2380");
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      for (const s of stars) { c.fillStyle = "rgba(255,255,255," + (.4 + .6 * Math.abs(Math.sin(T * .03 + s.p))) + ")"; c.fillRect(s.x, s.y, s.s, s.s); }
+      c.fillStyle = "#fff2b0"; c.fillRect(100, 70, 56, 56); c.fillStyle = "#ffe680"; c.fillRect(108, 78, 40, 40);
+      // hati pixel
+      const HEART = [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."], cell = 26;
+      c.globalAlpha = .75 + .25 * Math.sin(T * .06);
+      for (let r = 0; r < HEART.length; r++) for (let q = 0; q < 7; q++) if (HEART[r][q] === "#") blk(c, 389 + q * cell, 60 + r * cell, cell, cell, "#ff4f8b");
+      c.globalAlpha = 1;
+      // lampu hias
+      for (let i = 0; i < 25; i++) {
+        const lx = i * 40, ly = 24 + Math.sin(i * .5) * 10;
+        c.fillStyle = ["#ff4f7b", "#ffd23f", "#6db3ff", "#7cf0a8"][i % 4]; c.globalAlpha = .6 + .4 * Math.sin(T * .08 + i);
+        c.fillRect(lx, ly, 8, 10);
+      }
+      c.globalAlpha = 1;
+      baseplate(c, GY, 0);
+      c.fillStyle = "rgba(10,10,50,.4)"; c.fillRect(0, GY, W, H - GY);
+      const hasB = st === 3 || (st === 2 && t >= 100);
+      avatar(c, MX, FY, Object.assign({ s: 1.8, f: -1, bouq: st < 2 || (st === 2 && t < 20) }, LOOK_AKU, { name: NAMA_AKU }));
+      avatar(c, sx, FY, Object.assign({ s: 1.8, f: 1, t: wt, moving: st === 0, bouq: hasB }, LOOK_DIA, { name: NAMA_DIA }));
+      if (st === 2 && t >= 20 && t < 100) {
+        const u = clamp((t - 20) / 80, 0, 1), bx = MX + (sx - MX) * u, by = FY - 40 - Math.sin(u * Math.PI) * 50;
+        bouquet(c, bx, by, 1.3);
+      }
+      for (const p of parts) {
+        if (p.k === "h") { c.font = p.s + "px serif"; c.textAlign = "center"; c.fillText("💖", p.x, p.y); }
+        else { c.save(); c.translate(p.x, p.y); c.rotate(p.r); c.fillStyle = p.col; c.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); c.restore(); }
+      }
+      if (st === 3) {
+        c.font = "bold 18px 'Trebuchet MS',Arial"; c.textAlign = "center"; c.lineWidth = 4; c.strokeStyle = "#000";
+        const tx = "Dibuat dengan sayang oleh " + NAMA_AKU + " untuk " + NAMA_DIA + " 💗";
+        c.strokeText(tx, W / 2, 505); c.fillStyle = "#fff"; c.fillText(tx, W / 2, 505);
+      }
+    }
+  };
+})();
+
+/* ---------------- JUDUL ---------------- */
+const Title = {
+  enter() { setHud(""); },
+  update() {},
+  draw(c) {
+    drawSky(c, T * .7);
+    baseplate(c, 400, T * .7);
+    avatar(c, 300, 470, Object.assign({ s: 1.7, f: 1, t: T * .1, moving: false, name: NAMA_DIA }, LOOK_DIA));
+    avatar(c, 700, 470, Object.assign({ s: 1.7, f: -1 }, LOOK_AKU));
+    c.fillStyle = "#d9a15f"; c.fillRect(650, 425, 100, 52);
+    c.strokeStyle = "#7a4d1f"; c.lineWidth = 3; c.strokeRect(651.5, 426.5, 97, 49);
+    c.beginPath(); c.moveTo(652, 428); c.lineTo(748, 474); c.moveTo(748, 428); c.lineTo(652, 474); c.stroke();
+    c.font = "bold 28px 'Trebuchet MS',Arial"; c.textAlign = "center"; c.fillStyle = "#fff"; c.lineWidth = 4; c.strokeStyle = "#000";
+    c.strokeText("?", 700, 460); c.fillText("?", 700, 460);
+    c.fillStyle = "#fff"; c.fillRect(625, 340, 150, 30); c.strokeStyle = "#000"; c.lineWidth = 2; c.strokeRect(625, 340, 150, 30);
+    c.beginPath(); c.moveTo(690, 370); c.lineTo(700, 382); c.lineTo(710, 370); c.fillStyle = "#fff"; c.fill();
+    c.font = "bold 14px 'Trebuchet MS',Arial"; c.fillStyle = "#222"; c.fillText("Psst... cari aku! 🤭", 700, 360);
+  }
+};
+
+/* ---------------- MULAI ---------------- */
+$("tt").textContent = "CARI " + NAMA_AKU.toUpperCase() + "!";
+$("ts").textContent = "Petualangan kecil untuk " + NAMA_DIA + " 💗";
+const TIPS = ["Tip: Oof itu bagian dari perjalanan 😌", "Tip: Kamu pasti bisa, " + NAMA_DIA + "!", "Tip: Awas Guest 666 😈"];
+$("tip").textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
+$("play").onclick = () => {
+  sfx("pop"); $("title").classList.add("hide");
+  say([[NAMA_AKU, "Haii " + NAMA_DIA + "! Hari ini kita main petak umpet 😳"],
+       [NAMA_AKU, "Aku udah ngumpet. Tapi buat nemuin aku, kamu harus lewatin 2 tantangan dulu."],
+       [NAMA_AKU, "1) Gerbang Kuis   2) Taman Malam. Siap? Gas!"]],
+      () => transition(() => go(Quiz)));
+};
+setTimeout(() => $("loading").classList.add("hide"), 2400);
+
+function loop(now) {
+  const dt = Math.min(2, (now - last) / 16.667 || 1); last = now; T += dt;
+  fadeStep(dt);
+  if (scene) { scene.update(dt); ctx.clearRect(0, 0, W, H); scene.draw(ctx); }
+  if (fade.a > 0) { ctx.fillStyle = "rgba(0,0,0," + fade.a + ")"; ctx.fillRect(0, 0, W, H); }
+  requestAnimationFrame(loop);
+}
+go(Title);
+last = performance.now();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
